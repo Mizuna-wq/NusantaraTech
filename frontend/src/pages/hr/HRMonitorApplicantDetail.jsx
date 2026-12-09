@@ -5,7 +5,7 @@ import StatusBadge from '../../components/StatusBadge.jsx';
 import StatusTimeline from '../../components/StatusTimeline.jsx';
 import { Loading, ErrorMessage } from '../../components/States.jsx';
 import { useFetch } from '../../hooks/useFetch.js';
-import { api } from '../../services/api.js';
+import { api, downloadCv } from '../../services/api.js';
 import { STATUS_LABELS, formatDate, formatFileSize } from '../../utils/format.js';
 import { useAuth } from '../../hooks/useAuth.jsx';
 
@@ -97,6 +97,8 @@ export default function HRMonitorApplicantDetail() {
                   <div><dt>Alamat</dt><dd>{app.address || '-'}</dd></div>
                   <div><dt>Pendidikan</dt><dd>{app.education || '-'}</dd></div>
                   <div><dt>Skills</dt><dd>{app.skills || '-'}</dd></div>
+                  <div><dt>Ijazah</dt><dd>{app.ijazah || '-'}</dd></div>
+                  <div><dt>Sertifikat</dt><dd>{app.sertifikat || '-'}</dd></div>
                   {app.extracted_skills && (
                     <div className="panel-sub">
                       <span className="muted small">Skill terdeteksi dari CV: </span>

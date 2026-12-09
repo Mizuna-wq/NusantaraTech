@@ -43,7 +43,7 @@ export default function Careers() {
 
   return (
     <div className="container page-section">
-      <h1>Lowongan</h1>
+      <h1>Lowongan Talentry</h1>
       <p className="muted page-intro">Cari posisi yang sesuai dengan keahlian dan minat Anda.</p>
 
       <SearchBar

@@ -1,11 +1,12 @@
 import fs from 'fs/promises';
 import path from 'path';
 import { pool } from '../config/db.js';
-import { BACKEND_ROOT } from '../config/paths.js';
+import { BACKEND_ROOT, IJAZAH_DIR } from '../config/paths.js';
 import { AppError } from '../utils/AppError.js';
 import { success } from '../utils/response.js';
-import { extractPdfText } from './cvService.js';
-import { extractSkills, extractIjazah, extractSertifikat } from './recommendationService.js';
+import { extractPdfText } from '../services/cvService.js';
+import { extractSkills, extractIjazah, extractSertifikat } from '../services/recommendationService.js';
+import { screenApplication, extractTextFromFile } from '../services/geminiService.js';
 
 // Kolom yang aman dikirim ke frontend (tanpa lokasi file di server)
 const PUBLIC_COLUMNS = 'c.id, c.original_filename, c.mime_type, c.file_size, c.uploaded_at';
@@ -184,4 +185,160 @@ export async function getExtract(req, res) {
     ijazah: extracted.ijazah || null,
     sertifikat: extracted.sertifikat || null,
   });
+}
+
+// AI Screening: Screen CV against a specific job
+export async function screenCvForJob(req, res) {
+  const { jobId } = req.body;
+  if (!jobId) throw new AppError('Job ID diperlukan', 400);
+
+  // Get candidate's current CV
+  const [cvRows] = await pool.query(
+    `SELECT c.id, c.original_filename, c.mime_type, c.file_path,
+       p.extracted_skills, p.ijazah, p.sertifikat
+     FROM cv_files c
+     JOIN candidate_profiles p ON p.id = c.candidate_profile_id
+     WHERE p.user_id = ? AND c.is_current = 1
+     ORDER BY c.id DESC LIMIT 1`,
+    [req.user.id]
+  );
+  const cv = cvRows[0];
+  if (!cv) throw new AppError('CV tidak ditemukan. Unggah CV terlebih dahulu.', 404);
+
+  // Get job details
+  const [jobRows] = await pool.query(
+    `SELECT id, title, department, description, responsibilities, qualifications, employment_type, location
+     FROM jobs WHERE id = ? AND status = 'published'`,
+    [jobId]
+  );
+  const job = jobRows[0];
+  if (!job) throw new AppError('Lowongan tidak ditemukan', 404);
+
+  try {
+    // Extract text from CV file
+    const fs = await import('fs/promises');
+    const cvBuffer = await fs.readFile(cv.file_path);
+    const cvBase64 = cvBuffer.toString('base64');
+
+    const cvText = await extractTextFromFile(cvBase64, cv.mime_type);
+
+    // Get ijazah text if available (from extracted data or upload)
+    const ijazahText = cv.ijazah || null;
+
+    // Run AI screening
+    const screening = await screenApplication({
+      cvText,
+      ijazahText,
+      jobData: job,
+    });
+
+    // Save screening result to application if exists
+    const [appRows] = await pool.query(
+      `SELECT id FROM applications WHERE user_id = ? AND job_id = ?`,
+      [req.user.id, jobId]
+    );
+
+    if (appRows.length > 0) {
+      const appId = appRows[0].id;
+      await pool.query(
+        `UPDATE applications SET ai_screening = ?, ai_screened_at = ? WHERE id = ?`,
+        [JSON.stringify(screening), new Date(), appId]
+      );
+    }
+
+    success(res, 'Screening CV selesai', {
+      job: { id: job.id, title: job.title },
+      screening: {
+        combinedScore: screening.combinedScore,
+        passed: screening.passed,
+        autoReject: screening.autoReject,
+        recommendation: screening.recommendation,
+        cv: screening.cv,
+        ijazah: screening.ijazah,
+        screenedAt: screening.screenedAt,
+      },
+    });
+  } catch (err) {
+    console.error('AI Screening error:', err);
+    throw new AppError(`Screening gagal: ${err.message}`, 500);
+  }
+}
+
+// Upload ijazah (diploma/certificate)
+export async function uploadIjazah(req, res) {
+  if (!req.file) throw new AppError('Pilih file ijazah terlebih dahulu (PDF, JPG, atau PNG)', 400);
+
+  try {
+    const profileId = await getProfileId(req.user.id);
+
+    const [cvRows] = await pool.query(
+      `SELECT c.id, c.file_path FROM cv_files c
+       JOIN candidate_profiles p ON p.id = c.candidate_profile_id
+       WHERE p.id = ? AND c.is_current = 1 ORDER BY c.id DESC LIMIT 1`,
+      [profileId]
+    );
+
+    // Store ijazah path in candidate profile
+    await pool.query(
+      `UPDATE candidate_profiles SET ijazah = ? WHERE id = ?`,
+      [`uploads/ijazah/${req.file.filename}`, profileId]
+    );
+
+    // If there's an active application, trigger AI screening for it
+    const [appRows] = await pool.query(
+      `SELECT a.id, a.job_id FROM applications a
+       WHERE a.user_id = ? AND a.status IN ('submitted', 'screening')
+       ORDER BY a.created_at DESC LIMIT 1`,
+      [req.user.id]
+    );
+
+    if (appRows.length > 0) {
+      // Re-screen with new ijazah
+      const latestApp = appRows[0];
+      const [jobRows] = await pool.query(
+        `SELECT id, title, department, description, responsibilities, qualifications, employment_type, location
+         FROM jobs WHERE id = ? AND status = 'published'`,
+        [latestApp.job_id]
+      );
+      const job = jobRows[0];
+
+      if (job) {
+        // Get CV text
+        const [cvData] = await pool.query(
+          `SELECT c.file_path, c.mime_type FROM cv_files c
+           JOIN candidate_profiles p ON p.id = c.candidate_profile_id
+           WHERE p.id = ? AND c.is_current = 1 ORDER BY c.id DESC LIMIT 1`,
+          [profileId]
+        );
+
+        if (cvData.length > 0) {
+          const cvFile = cvData[0];
+          const fs = await import('fs/promises');
+          const cvBuffer = await fs.readFile(cvFile.file_path);
+          const cvBase64 = cvBuffer.toString('base64');
+
+          const cvText = await extractTextFromFile(cvBase64, cvFile.mime_type);
+          const ijazahText = `uploads/ijazah/${req.file.filename}`;
+
+          const screening = await screenApplication({
+            cvText,
+            ijazahText,
+            jobData: job,
+          });
+
+          await pool.query(
+            `UPDATE applications SET ai_screening = ?, ai_screened_at = ? WHERE id = ?`,
+            [JSON.stringify(screening), new Date(), latestApp.id]
+          );
+        }
+      }
+    }
+
+    success(res, 'Ijazah berhasil diunggah', {
+      ijazah: { filename: req.file.filename, path: `uploads/ijazah/${req.file.filename}` }
+    }, 201);
+  } catch (err) {
+    await fs.unlink(req.file.path).catch(() => {});
+    throw err;
+  }
 }

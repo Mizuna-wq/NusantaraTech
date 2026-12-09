@@ -36,7 +36,7 @@ router.get('/:id', [idRule, validate], getApplication);
 
 router.put(
   '/:id/status',
-  authorize('admin'),
+  authorize('hr', 'admin'),
   [
     idRule,
     body('status').isIn(APPLICATION_STATUSES).withMessage('Status tidak valid'),
@@ -48,7 +48,7 @@ router.put(
 
 router.put(
   '/:id/notes',
-  authorize('admin'),
+  authorize('hr', 'admin'),
   [
     idRule,
     body('note_internal').trim().isLength({ max: 2000 }).withMessage('Catatan maksimal 2000 karakter'),

@@ -1,8 +1,14 @@
-# NusantaraTech Recruitment
+# Talentry Recruitment Platform
 
-Website karir dan internship NusantaraTech (perusahaan fiktif). Kandidat mencari lowongan, mengunggah CV, melamar, dan memantau status. HR mengelola lowongan dan pelamar. Hanya untuk penggunaan lokal.
+Talentry adalah platform pihak ketiga untuk manajemen lowongan kerja dan proses rekrutmen antar-perusahaan (multi-tenant SaaS). Bisa digunakan untuk:
+- Mencari lowongan kerja dan internship
+- Mengirimkan lamaran CV secara digital
+- Melacak status lamaran hingga diterima / ditolak
 
-Stack: React + Vite + React Router, Express 5, MySQL, JWT, bcrypt, Multer, Nodemailer.
+Platform mendukung tiga peran utama:
+- **Admin**: Mengelola seluruh platform (tidak terhubung perusahaan tertentu)
+- **HR**: Mengelola lowongan dan pelamar untuk perusahaan masing-masing
+- **Candidate**: Mencari lowongan, melamar, dan memantau progress
 
 ## Prasyarat
 - Node.js 18.11 atau lebih baru
@@ -30,7 +36,7 @@ npm install
 npm run seed     # membuat akun HR dan 6 lowongan contoh
 npm run dev
 ```
-Akun HR dari seed: `hr@nusantaratech.id` / `Admin12345` (bisa diganti lewat `ADMIN_EMAIL` dan `ADMIN_PASSWORD` di `.env` sebelum seed).
+Akun HR dari seed: `hr@datavision.id` / `Admin12345` (bisa diganti lewat `ADMIN_EMAIL` dan `ADMIN_PASSWORD` di `.env` sebelum seed).
 
 ### 3. Frontend (http://localhost:5173)
 ```bash
@@ -42,7 +48,7 @@ npm run dev
 
 ### 4. Email (opsional)
 Isi `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` di `backend/.env`. Jika dikosongkan, aplikasi tetap berjalan dan email hanya dicatat di log sebagai "tidak dikirim".
-Untuk mencoba tanpa akun email sungguhan, pakai layanan SMTP uji seperti Mailtrap atau Ethereal.
+Untuk mencoba tanpa akun email sungguhenya, pakai layanan SMTP uji seperti Mailtrap atau Ethereal.
 
 Email dikirim saat: lamaran terkirim, status menjadi Interview, Accepted, atau Rejected.
 
@@ -62,7 +68,7 @@ Manual lewat browser:
 4. Kirim lamaran. Coba lamar lagi: ditolak.
 5. Login sebagai HR di jendela lain (atau mode incognito). Buka Pelamar, buka detail, ubah status ke Screening lalu Interview dengan catatan, dan simpan catatan internal.
 6. Kembali ke akun kandidat: timeline menampilkan perubahan status dan catatan, tanpa catatan internal.
-7. Coba tombol "Ciutkan menu" di bawah sidebar (desktop): sidebar mengecil menjadi deretan ikon dan pilihannya diingat browser. Kecilkan jendela ke lebar ponsel: sidebar berubah menjadi drawer yang dibuka dari tombol menu di atas.
+7. Coba tombol "Ciuthim menu" di bawah sidebar (desktop): sidebar mengecil menjadi deretan ikon dan pilihan diingat browser. Kecilkan jendela ke lebar ponsel: sidebar berubah menjadi drawer yang dibuka dari tombol menu di atas.
 
 ## Struktur
 ```

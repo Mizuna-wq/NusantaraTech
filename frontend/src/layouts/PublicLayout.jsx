@@ -41,13 +41,13 @@ export default function PublicLayout() {
     return (
       <div className="sidebar-auth">
         <SidebarUser user={user} />
-        <Link to={dashboardPath} className="side-btn side-btn-primary" title="Dashboard">
+        <Link to={dashboardPath} className="side-btn" title="Dashboard">
           <LayoutDashboard size={18} aria-hidden="true" />
           <span className="sidebar-label">Dashboard</span>
         </Link>
-        <button type="button" className="side-btn" onClick={handleLogout} title="Keluar">
+        <button type="button" className="side-btn sidebar-logout" onClick={handleLogout} title="Logout">
           <LogOut size={18} aria-hidden="true" />
-          <span className="sidebar-label">Keluar</span>
+          <span className="sidebar-label">Logout</span>
         </button>
       </div>
     );

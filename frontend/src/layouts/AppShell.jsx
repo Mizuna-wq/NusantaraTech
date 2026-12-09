@@ -4,6 +4,7 @@ import { Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import Sidebar from '../components/Sidebar.jsx';
 import Logo from '../components/Logo.jsx';
 import Footer from '../components/Footer.jsx';
+import { useAuth } from '../hooks/useAuth.jsx';
 
 const STORAGE_KEY = 'sidebar-collapsed';
 
@@ -22,6 +23,7 @@ export default function AppShell({ items, renderFooter, padded = false, showSite
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [open, setOpen] = useState(false);
   const location = useLocation();
+  const { user, logout } = useAuth();
 
   // Tutup drawer setiap pindah halaman
   useEffect(() => setOpen(false), [location.pathname]);
@@ -47,6 +49,8 @@ export default function AppShell({ items, renderFooter, padded = false, showSite
         open={open}
         onClose={() => setOpen(false)}
         onToggleCollapse={toggleCollapsed}
+        user={user}
+        onLogout={logout}
       />
 
       <div className="shell-body">

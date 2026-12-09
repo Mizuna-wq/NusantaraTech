@@ -23,6 +23,12 @@ export const SKILL_KEYWORDS = [
   'linux', 'nginx',
   // Trading/finansial/manajemen (sesuai deskripsi user)
   'trading', 'akuntansi', 'manajemen', 'finance', 'keuangan',
+  'financial analysis', 'erp', 'sap', 'fico', 'itil',
+  // Business Analysis
+  'business analysis', 'requirements gathering', 'bpmp', 'bpmn', 'visio', 'agile', 'jira', 'confluence',
+  // Data / ML specific
+  'data analysis', 'data visualization', 'r', 'statistics', 'statistik',
+  'deep learning', 'tensorflow', 'pytorch',
   // Kembaran "sering banget jadi data jadi data analyst / data engineer"
   'data', 'analisis', 'statistik', 'statistical', 'big data',
 ];
@@ -49,9 +55,21 @@ export function tokenize(text) {
     .filter(Boolean);
 }
 
-function containsAny(text, keywords) {
+// Create n-grams (uni, bi, tri-grams) for better multi-word matching
+function generateNgrams(text, maxN = 3) {
   const tokens = tokenize(text);
-  return keywords.some((k) => tokens.some((t) => t === k || t.startsWith(k) || k.startsWith(t)));
+  const ngrams = new Set(tokens);
+  for (let n = 2; n <= maxN; n++) {
+    for (let i = 0; i <= tokens.length - n; i++) {
+      ngrams.add(tokens.slice(i, i + n).join(' '));
+    }
+  }
+  return Array.from(ngrams);
+}
+
+function containsAny(text, keywords) {
+  const textNgrams = generateNgrams(text);
+  return keywords.some((k) => textNgrams.some((t) => t === k || t.includes(k) || k.includes(t)));
 }
 
 export function extractSkills(text) {
@@ -104,19 +122,27 @@ export function scoreJob(job, candidateSkills, candidateIjazah, candidateSertifi
   // Skill yang dimiliki kandidat dan ada di deskripsi/lowongan -> nilai tambah
   for (const skill of candidateSkills || []) {
     if (containsAny(txt, [skill])) {
-      score += 2;
+      score += 3; // Increased from 2
     }
   }
   // Ijazah (pendidikan) yang cocok
-  if (candidateIjazah && candidateIjazah.length) score += 1;
+  if (candidateIjazah && candidateIjazah.length) score += 2; // Increased from 1
   // Sertifikat
-  if (candidateSertifikat && candidateSertifikat.length) score += 1;
+  if (candidateSertifikat && candidateSertifikat.length) score += 2; // Increased from 1
 
   // Bonus jika dept/lokasi cocok
   if (job.department) {
     const d = job.department.toLowerCase();
     for (const s of candidateSkills || []) {
-      if (d.includes(s) || s.includes(d)) score += 1;
+      if (d.includes(s) || s.includes(d)) score += 2; // Increased from 1
+    }
+  }
+
+  // Bonus for title matching
+  const titleLower = job.title.toLowerCase();
+  for (const skill of candidateSkills || []) {
+    if (titleLower.includes(skill.toLowerCase())) {
+      score += 3;
     }
   }
 
@@ -139,8 +165,8 @@ export function recommendJobs(jobs, candidateSkills, candidateIjazah, candidateS
 
 // Skor kasar untuk testing/dashboard
 export function relevanceLabel(score) {
-  if (score >= 6) return 'Sangat relevan';
-  if (score >= 3) return 'Relevan';
-  if (score >= 1) return 'Kurang relevan';
-  return 'Tidak terdeteksi';
+  if (score >= 6) return 'Sangat Cocok';
+  if (score >= 3) return 'Cocok';
+  if (score >= 1) return 'Cukup Cocok';
+  return 'Belum Cocok';
 }

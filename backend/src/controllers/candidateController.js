@@ -17,6 +17,7 @@ async function findCandidate(userId) {
 
 // Kandidat hanya bisa melihat profilnya sendiri.
 // HR (perusahaan A) dapat melihat profil kandidat yang sudah melamar lowongan di perusahaan A.
+// Admin: tidak diizinkan (gunakan endpoint admin/applicants)
 export async function getCandidate(req, res) {
   const id = Number(req.params.id);
   if (req.user.role === 'admin') {
@@ -27,12 +28,27 @@ export async function getCandidate(req, res) {
     throw new AppError('Anda tidak memiliki akses ke data ini', 403);
   }
 
+  // Kandidat melihat profil sendiri: tidak perlu cek company_id
+  if (req.user.role === 'candidate' && req.user.id === id) {
+    const [rows] = await pool.query(
+      `SELECT u.id, u.full_name, u.email, u.phone, p.address, p.city, p.education, p.skills,
+        p.extracted_skills, p.ijazah, p.sertifikat
+       FROM users u
+       LEFT JOIN candidate_profiles p ON p.user_id = u.id
+       WHERE u.id = ? AND u.role = 'candidate'`,
+      [id]
+    );
+    const candidate = rows[0];
+    if (!candidate) throw new AppError('Kandidat tidak ditemukan', 404);
+    return success(res, 'Data kandidat', { candidate });
+  }
+
   // HR: hanya kandidat yang pernah melamar lowongan di perusahaan HR
   const [rows] = await pool.query(
     `SELECT u.id, u.full_name, u.email, u.phone, p.address, p.city, p.education, p.skills,
       p.extracted_skills, p.ijazah, p.sertifikat
      FROM users u
-     JOIN candidate_profiles p ON p.user_id = u.id
+     LEFT JOIN candidate_profiles p ON p.user_id = u.id
      WHERE u.id = ? AND u.role = 'candidate'
        AND EXISTS (
          SELECT 1 FROM applications a JOIN jobs j ON j.id = a.job_id

@@ -44,15 +44,16 @@ router.get('/filters', getFilters);
 
 // HR (harus sebelum '/:id' agar "admin" tidak dianggap sebagai id)
 router.get('/admin/all', authenticate, authorize('admin'), listAllJobs);
+router.get('/hr/all', authenticate, authorize('hr'), listAllJobs);
 
 router.get('/:id', [idRule, validate], optionalAuth, getJob);
 
-router.post('/', authenticate, authorize('admin'), jobRules, createJob);
-router.put('/:id', authenticate, authorize('admin'), [idRule, ...jobRules], updateJob);
+router.post('/', authenticate, authorize('hr', 'admin'), jobRules, createJob);
+router.put('/:id', authenticate, authorize('hr', 'admin'), [idRule, ...jobRules], updateJob);
 router.patch(
   '/:id/status',
   authenticate,
-  authorize('admin'),
+  authorize('hr', 'admin'),
   [idRule, body('status').isIn(JOB_STATUSES).withMessage('Status lowongan tidak valid'), validate],
   updateJobStatus
 );

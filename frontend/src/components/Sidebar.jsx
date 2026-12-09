@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom';
-import { PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
+import { X, LogOut } from 'lucide-react';
 import Logo from './Logo.jsx';
+import { useAuth } from '../hooks/useAuth.jsx';
 
 // item: { label, icon, to, end } untuk link, atau { label, icon, onClick } untuk tombol.
 // divider: true menambah garis pemisah di atas item.
@@ -40,6 +41,7 @@ function initials(name) {
 }
 
 export function SidebarUser({ user }) {
+  if (!user) return null;
   return (
     <div className="sidebar-user" title={user.full_name}>
       <span className="avatar" aria-hidden="true">{initials(user.full_name)}</span>
@@ -51,9 +53,25 @@ export function SidebarUser({ user }) {
   );
 }
 
-export default function Sidebar({ items, footer, collapsed, open, onClose, onToggleCollapse }) {
-  const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
+function SidebarFooter({ user, onLogout }) {
+  if (!user) return null;
+  return (
+    <div className="sidebar-bottom">
+      <SidebarUser user={user} />
+      <button
+        type="button"
+        className="sidebar-link sidebar-logout"
+        onClick={onLogout}
+        title="Logout"
+      >
+        <LogOut size={20} aria-hidden="true" />
+        <span className="sidebar-label">Logout</span>
+      </button>
+    </div>
+  );
+}
 
+export default function Sidebar({ items, footer, collapsed, open, onClose, onToggleCollapse, user, onLogout }) {
   return (
     <aside className={`sidebar ${open ? 'open' : ''}`}>
       <div className="sidebar-head">
@@ -67,18 +85,7 @@ export default function Sidebar({ items, footer, collapsed, open, onClose, onTog
         {items.map((item) => <SidebarItem key={item.label} item={item} collapsed={collapsed} />)}
       </nav>
 
-      <div className="sidebar-bottom">
-        {footer}
-        <button
-          type="button"
-          className="sidebar-link sidebar-collapse"
-          onClick={onToggleCollapse}
-          title={collapsed ? 'Perluas menu' : undefined}
-        >
-          <ToggleIcon size={20} aria-hidden="true" />
-          <span className="sidebar-label">Ciutkan menu</span>
-        </button>
-      </div>
+      {footer ? footer : <SidebarFooter user={user} onLogout={onLogout} />}
     </aside>
   );
 }

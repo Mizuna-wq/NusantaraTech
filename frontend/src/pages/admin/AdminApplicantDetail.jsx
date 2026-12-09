@@ -96,6 +96,14 @@ export default function AdminApplicantDetail() {
                   <div><dt>Alamat</dt><dd>{app.address || '-'}</dd></div>
                   <div><dt>Pendidikan</dt><dd>{app.education || '-'}</dd></div>
                   <div><dt>Skills</dt><dd>{app.skills || '-'}</dd></div>
+                  <div><dt>Ijazah</dt><dd>{app.ijazah || '-'}</dd></div>
+                  <div><dt>Sertifikat</dt><dd>{app.sertifikat || '-'}</dd></div>
+                  {app.extracted_skills && (
+                    <div className="panel-sub">
+                      <span className="muted small">Skill terdeteksi dari CV: </span>
+                      {app.extracted_skills}
+                    </div>
+                  )}
                 </dl>
               </section>
 

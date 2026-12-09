@@ -22,10 +22,11 @@ const VALUES = [
 export default function About() {
   return (
     <div className="container container-narrow page-section">
-      <h1>Tentang NusantaraTech</h1>
+      <h1>Tentang Talentry</h1>
       <p className="lead">
-        NusantaraTech mengembangkan perangkat lunak untuk bisnis di Indonesia. Kami bekerja dari
-        Surabaya, Jakarta, dan Bandung bersama tim engineer, desainer, dan analis data.
+        Talentry adalah platform lowongan kerja pihak ketiga yang menghubungkan kandidat dengan
+        perusahaan di seluruh Indonesia. Kami bekerja dari Surabaya, Jakarta, dan Bandung
+        bersama tim engineer, desainer, dan analis data.
       </p>
 
       <h2>Cara kami bekerja</h2>

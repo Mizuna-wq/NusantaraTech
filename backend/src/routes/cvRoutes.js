@@ -1,8 +1,8 @@
 import { Router } from 'express';
-import { param } from 'express-validator';
-import { getMyCv, uploadCv, deleteCv, downloadCv } from '../controllers/cvController.js';
+import { param, body } from 'express-validator';
+import { getMyCv, uploadCv, deleteCv, downloadCv, getExtract, screenCvForJob, uploadIjazah } from '../controllers/cvController.js';
 import { authenticate, authorize } from '../middleware/auth.js';
-import { uploadCv as handleUpload } from '../middleware/upload.js';
+import { uploadCv as handleUpload, uploadIjazah as handleIjazahUpload } from '../middleware/upload.js';
 import { validate } from '../middleware/validate.js';
 
 const router = Router();
@@ -18,5 +18,14 @@ router.get('/:id/download', authenticate, [idRule, validate], downloadCv);
 
 // Data ekstraksi dari CV aktif kandidat (skill, ijazah, sertifikat)
 router.get('/extract', authenticate, authorize('candidate'), getExtract);
+
+// AI Screening: Screen CV against a specific job
+router.post('/screen', authenticate, authorize('candidate'), [
+  body('jobId').isInt({ min: 1 }).withMessage('Job ID tidak valid'),
+  validate,
+], screenCvForJob);
+
+// Upload ijazah (diploma/sertifikat)
+router.post('/ijazah', authenticate, authorize('candidate'), handleIjazahUpload, uploadIjazah);
 
 export default router;

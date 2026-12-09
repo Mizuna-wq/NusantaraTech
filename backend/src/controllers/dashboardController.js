@@ -5,7 +5,7 @@ import { getCompanyWhere } from '../middleware/auth.js';
 import {
   recommendJobs,
   relevanceLabel,
-} from './recommendationService.js';
+} from '../services/recommendationService.js';
 
 // Isi dashboard menyesuaikan role: kandidat, HR, atau admin.
 export async function getDashboard(req, res) {
@@ -132,7 +132,8 @@ async function getHrDashboard(req, res) {
        (SELECT COUNT(*) FROM applications a WHERE a.job_id = j.id) AS applicant_count
      FROM jobs j
      WHERE ${where}
-     ORDER BY applicant_count DESC, j.created_at DESC`
+     ORDER BY applicant_count DESC, j.created_at DESC`,
+    params
   );
 
   success(res, 'Dashboard HR', {

@@ -94,11 +94,11 @@ export default function HRMonitorApplicants() {
       {loading && !data && <Loading />}
       {error && <ErrorMessage message={error} onRetry={reload} />}
 
-      {data && data.applications.length === 0 && (
+      {data && (!data.applications || data.applications.length === 0) && (
         <EmptyState icon={Users} title="Belum ada pelamar" text="Tidak ada lamaran yang cocok dengan filter saat ini." />
       )}
 
-      {data && data.applications.length > 0 && (
+      {data && data.applications && data.applications.length > 0 && (
         <>
           <div className="table-wrap">
             <table className="table">

@@ -8,7 +8,7 @@ export default function Blog() {
       <EmptyState
         icon={Newspaper}
         title="Belum ada artikel"
-        text="Artikel dari tim NusantaraTech akan tampil di sini."
+        text="Artikel dari tim Talentry akan tampil di sini."
       />
     </div>
   );

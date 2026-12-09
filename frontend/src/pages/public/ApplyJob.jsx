@@ -40,7 +40,7 @@ export default function ApplyJob() {
   }
 
   const job = jobRes.data.job;
-  const profile = profileRes.data.candidate;
+  const profile = profileRes.data?.candidate || { full_name: '', email: '', education: '', skills: '' };
   const cv = cvRes.data.cv;
   const blocked = job.expired ? 'Pendaftaran untuk lowongan ini sudah ditutup.' : null;
 

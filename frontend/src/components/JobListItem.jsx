@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Briefcase, Building2, ChevronRight, MapPin } from 'lucide-react';
+import { Briefcase, Building2, ChevronRight, MapPin, Calendar } from 'lucide-react';
 import { EMPLOYMENT_LABELS, formatDate, formatSalary } from '../utils/format.js';
 
 export default function JobListItem({ job }) {
@@ -7,21 +7,38 @@ export default function JobListItem({ job }) {
 
   return (
     <Link to={`/karir/${job.id}`} className="job-item">
-      <div className="job-item-main">
-        <h3>{job.title}</h3>
-        <ul className="meta-list">
-          <li><Building2 size={15} aria-hidden="true" />{job.department}</li>
-          <li><MapPin size={15} aria-hidden="true" />{job.location}</li>
-          <li><Briefcase size={15} aria-hidden="true" />{EMPLOYMENT_LABELS[job.employment_type]}</li>
-        </ul>
-        <p className="job-item-sub muted">
-          {salary && <span className="job-salary">{salary}</span>}
-          <span>Diposting {formatDate(job.created_at)}</span>
-        </p>
+      <div className="job-item-header">
+        <h3 className="job-item-title">{job.title}</h3>
+        <span className="job-item-company">
+          <Building2 size={15} aria-hidden="true" />
+          {job.company || job.department}
+        </span>
       </div>
-      <span className="job-item-link">
-        Lihat detail <ChevronRight size={16} aria-hidden="true" />
-      </span>
+      <ul className="job-item-meta">
+        <li className="job-item-meta-item">
+          <MapPin size={15} aria-hidden="true" />
+          {job.location}
+        </li>
+        <li className="job-item-meta-item">
+          <Briefcase size={15} aria-hidden="true" />
+          {EMPLOYMENT_LABELS[job.employment_type] || job.employment_type}
+        </li>
+        <li className="job-item-meta-item">
+          <Calendar size={15} aria-hidden="true" />
+          Diposting {formatDate(job.created_at)}
+        </li>
+      </ul>
+      <div className="job-item-footer">
+        {salary && (
+          <span className="job-item-type">
+            <Briefcase size={12} aria-hidden="true" />
+            {salary}
+          </span>
+        )}
+        <span className="job-item-arrow">
+          <ChevronRight size={18} aria-hidden="true" />
+        </span>
+      </div>
     </Link>
   );
 }

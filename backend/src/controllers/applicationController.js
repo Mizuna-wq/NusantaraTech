@@ -67,20 +67,67 @@ export async function createApplication(req, res) {
   success(res, 'Lamaran berhasil dikirim', { id: applicationId }, 201);
 }
 
-// Kandidat: lamaran miliknya. HR: semua lamaran (dengan filter dan pagination).
+// Kandidat: lamaran miliknya. HR: semua lamaran perusahaan. Admin: semua lamaran.
 export async function listApplications(req, res) {
   if (req.user.role === 'admin') return listForAdmin(req, res);
+  if (req.user.role === 'hr') return listForHR(req, res);
 
   const [rows] = await pool.query(
     `SELECT a.id, a.status, a.created_at,
-       j.id AS job_id, j.title, j.department, j.location, j.employment_type
+       j.id AS job_id, j.title, j.department, j.location, j.employment_type,
+       u.full_name, u.email
      FROM applications a JOIN jobs j ON j.id = a.job_id
+     JOIN users u ON u.id = a.user_id
      WHERE a.user_id = ?
      ORDER BY a.created_at DESC, a.id DESC`,
     [req.user.id]
   );
   const applications = rows.map((row) => ({ ...row, company: COMPANY_NAME }));
   success(res, 'Daftar lamaran', { applications });
+}
+
+async function listForHR(req, res) {
+  const { q } = req.query;
+  const { page, limit, offset } = parsePagination(req.query, 10);
+
+  // HR can only see applications for their company's jobs
+  const conditions = ['j.company_id = ?'];
+  const params = [req.user.company_id];
+
+  if (q) {
+    conditions.push('(u.full_name LIKE ? OR u.email LIKE ? OR j.title LIKE ?)');
+    const like = `%${escapeLike(q)}%`;
+    params.push(like, like, like);
+  }
+
+  const from = `FROM applications a
+    JOIN users u ON u.id = a.user_id
+    JOIN jobs j ON j.id = a.job_id
+    LEFT JOIN cv_files cv ON cv.id = a.cv_file_id
+    JOIN companies comp ON comp.id = j.company_id
+    WHERE ${conditions.join(' AND ')}`;
+
+  const [[{ total }]] = await pool.query(`SELECT COUNT(*) AS total ${from}`, params);
+  const [activities] = await pool.query(
+    `SELECT a.id, a.status, a.created_at, a.cv_file_id, cv.original_filename AS cv_name,
+       u.full_name, u.email, j.title AS job_title, j.department
+     ${from}
+     ORDER BY a.created_at DESC, a.id DESC
+     LIMIT ? OFFSET ?`,
+    [...params, limit, offset]
+  );
+
+  // Get jobs for the dropdown filter
+  const [jobs] = await pool.query(
+    `SELECT j.id, j.title FROM jobs j WHERE j.company_id = ? ORDER BY j.created_at DESC`,
+    [req.user.company_id]
+  );
+
+  success(res, 'Daftar pelamar', {
+    applications: activities.map((a) => ({ ...a })),
+    jobs: jobs.map((j) => ({ ...j })),
+    pagination: buildPagination(total, page, limit),
+  });
 }
 
 async function listForAdmin(req, res) {
@@ -125,12 +172,13 @@ async function listForAdmin(req, res) {
 
 export async function getApplication(req, res) {
   const isAdmin = req.user.role === 'admin';
+  const isHR = req.user.role === 'hr';
 
   const [rows] = await pool.query(
     `SELECT a.id, a.user_id, a.status, a.phone, a.cover_letter, a.note_internal, a.created_at,
-       j.id AS job_id, j.title, j.department, j.location, j.employment_type,
+       j.id AS job_id, j.title, j.department, j.location, j.employment_type, j.company_id,
        u.full_name, u.email,
-       p.address, p.city, p.education, p.skills,
+       p.address, p.city, p.education, p.skills, p.ijazah, p.sertifikat,
        c.id AS cv_id, c.original_filename AS cv_name, c.file_size AS cv_size
      FROM applications a
      JOIN jobs j ON j.id = a.job_id
@@ -143,7 +191,19 @@ export async function getApplication(req, res) {
   const application = rows[0];
 
   // Kandidat hanya boleh melihat lamarannya sendiri
-  if (!application || (!isAdmin && application.user_id !== req.user.id)) {
+  // HR hanya boleh melihat lamaran untuk perusahaan mereka
+  const isOwner = application && application.user_id === req.user.id;
+
+  if (!application) {
+    throw new AppError('Lamaran tidak ditemukan', 404);
+  }
+
+  if (isHR) {
+    // Check if HR can access this application (must be for their company's job)
+    if (application.company_id !== req.user.company_id) {
+      throw new AppError('Anda tidak memiliki akses ke lamaran ini', 403);
+    }
+  } else if (!isAdmin && !isOwner) {
     throw new AppError('Lamaran tidak ditemukan', 404);
   }
 
@@ -155,9 +215,11 @@ export async function getApplication(req, res) {
     [application.id]
   );
 
-  application.company = COMPANY_NAME;
+  // Get company name from the job's company
+  const [[{ name: companyName }]] = await pool.query('SELECT name FROM companies WHERE id = ?', [application.company_id]);
+  application.company = companyName || COMPANY_NAME;
 
-  if (!isAdmin) {
+  if (!isAdmin && !isHR) {
     // Catatan internal dan nama HR tidak boleh terlihat oleh kandidat
     delete application.note_internal;
     history.forEach((item) => delete item.changed_by_name);

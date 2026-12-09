@@ -17,7 +17,7 @@ export default function HRMonitorJobs() {
   const query = new URLSearchParams();
   if (status) query.set('status', status);
   if (q) query.set('q', q);
-  const { data, loading, error, reload } = useFetch(`/jobs/admin/all?${query}`);
+  const { data, loading, error, reload } = useFetch(`/jobs/hr/all?${query}`);
 
   async function changeStatus(job, newStatus) {
     setActionError('');

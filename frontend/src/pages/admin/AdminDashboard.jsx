@@ -10,8 +10,8 @@ export default function AdminDashboard() {
   return (
     <>
       <div className="page-head">
-        <h1>Dashboard Platform</h1>
-        <p className="muted small">Ikhtisar semua perusahaan dan kegiatan rekrutmen di platform.</p>
+        <h1>Dashboard Talentry</h1>
+        <p className="muted small">Ikhtisar semua perusahaan dan kegiatan rekrutmen di platform Talentry.</p>
       </div>
 
       {loading && <Loading />}
@@ -21,9 +21,9 @@ export default function AdminDashboard() {
         <>
           <div className="stat-grid">
             <StatCard icon={Briefcase} tone="primary" value={data.totals.jobs} label="Total lowongan" />
-            <StatCard icon={Users} tone="green" value={data.totals.candidates} label="Kandidat" />
+            <StatCard icon={Users} tone="success" value={data.totals.candidates} label="Kandidat" />
             <StatCard icon={Activity} tone="amber" value={data.totals.applications} label="Lamaran" />
-            <StatCard icon={LayoutDashboard} tone="violet" value={data.companies.length} label="Perusahaan terdaftar" />
+            <StatCard icon={LayoutDashboard} tone="info" value={data.companies.length} label="Perusahaan terdaftar" />
           </div>
 
           <section className="dash-section">
@@ -32,7 +32,7 @@ export default function AdminDashboard() {
               <Link to="/admin/company" className="text-link">Kelola semua perusahaan</Link>
             </div>
             {data.companies.length === 0 ? (
-              <EmptyState title="Belum ada perusahaan" text="Perusahaan akan muncul di sini setelah berhasildidatangkan." />
+              <EmptyState title="Belum ada perusahaan" text="Perusahaan akan muncul di sini setelah didatangkan." />
             ) : (
               <div className="row-list">
                 {data.companies.map((company) => (

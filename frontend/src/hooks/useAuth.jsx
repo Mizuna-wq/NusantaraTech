@@ -29,8 +29,8 @@ export function AuthProvider({ children }) {
     return res.data.user;
   }
 
-  const login = (email, password, role = 'candidate', companyId = '') =>
-    authenticate('/auth/login', { email, password, role, company_id: companyId });
+  const login = (email, password) =>
+    authenticate('/auth/login', { email, password });
 
   const register = (fields) => authenticate('/auth/register', fields);
 

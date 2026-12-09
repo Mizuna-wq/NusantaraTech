@@ -45,6 +45,9 @@ export default function CandidateApplicationDetail() {
                 <div><dt>Tanggal melamar</dt><dd>{formatDate(data.application.created_at)}</dd></div>
                 <div><dt>Nomor HP</dt><dd>{data.application.phone}</dd></div>
                 <div><dt>CV</dt><dd>{data.application.cv_name || '-'}</dd></div>
+                <div><dt>Pendidikan</dt><dd>{data.application.education || '-'}</dd></div>
+                <div><dt>Skills</dt><dd>{data.application.skills || '-'}</dd></div>
+                <div><dt>Ijazah</dt><dd>{data.application.ijazah || '-'}</dd></div>
               </dl>
               {data.application.cover_letter && (
                 <>

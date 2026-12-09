@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Search, MapPin } from 'lucide-react';
 
 // Dipakai di beranda dan halaman karir. onSearch({ q, location }) dipanggil saat tombol Cari ditekan.
-export default function SearchBar({ initialQ = '', initialLocation = '', showLocation = true, onSearch }) {
+export default function SearchBar({ initialQ = '', initialLocation = '', showLocation = true, onSearch, large = false }) {
   const [q, setQ] = useState(initialQ);
   const [location, setLocation] = useState(initialLocation);
 
@@ -12,9 +12,9 @@ export default function SearchBar({ initialQ = '', initialLocation = '', showLoc
   }
 
   return (
-    <form className="searchbar" onSubmit={handleSubmit} role="search">
+    <form className={`searchbar ${large ? 'large' : ''}`} onSubmit={handleSubmit} role="search">
       <label className="searchbar-field">
-        <Search size={18} aria-hidden="true" />
+        <Search size={large ? 20 : 18} aria-hidden="true" />
         <span className="sr-only">Posisi atau skill</span>
         <input
           type="text"
@@ -25,7 +25,7 @@ export default function SearchBar({ initialQ = '', initialLocation = '', showLoc
       </label>
       {showLocation && (
         <label className="searchbar-field">
-          <MapPin size={18} aria-hidden="true" />
+          <MapPin size={large ? 20 : 18} aria-hidden="true" />
           <span className="sr-only">Lokasi</span>
           <input
             type="text"

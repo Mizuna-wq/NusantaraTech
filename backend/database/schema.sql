@@ -1,4 +1,4 @@
--- NusantaraTech Recruitment - schema MySQL
+-- Talentry Recruitment Platform - schema MySQL (Multi-tenant SaaS)
 -- Jalankan: mysql -u root -p < backend/database/schema.sql
 -- Jika DB_NAME di .env diubah, ubah juga nama database di bawah ini.
 
@@ -8,39 +8,56 @@ CREATE DATABASE IF NOT EXISTS recruitment_db
 
 USE recruitment_db;
 
--- Akun login untuk candidate dan HR/admin
-CREATE TABLE users (
+-- 1. Daftar perusahaan/tenant (satu perusahaan = satu "pihak ketiga" yang memakai platform).
+CREATE TABLE IF NOT EXISTS companies (
+  id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  name        VARCHAR(150) NOT NULL,
+  slug        VARCHAR(150) NOT NULL,
+  email       VARCHAR(255) NOT NULL,
+  phone       VARCHAR(20)  NOT NULL,
+  address     TEXT NULL,
+  description TEXT NULL,
+  created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_companies_slug (slug)
+) ENGINE=InnoDB;
+
+-- 2. Akun login untuk candidate, HR, dan admin platform
+CREATE TABLE IF NOT EXISTS users (
   id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
   full_name     VARCHAR(100) NOT NULL,
   email         VARCHAR(150) NOT NULL,
   phone         VARCHAR(20)  NOT NULL,
   password_hash VARCHAR(255) NOT NULL,
-  role          ENUM('candidate', 'admin') NOT NULL DEFAULT 'candidate',
+  role          ENUM('candidate', 'hr', 'admin') NOT NULL DEFAULT 'candidate',
+  company_id    INT UNSIGNED NULL,
   created_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
-  UNIQUE KEY uq_users_email (email)
+  UNIQUE KEY uq_users_email (email),
+  CONSTRAINT fk_users_company FOREIGN KEY (company_id) REFERENCES companies (id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
--- Data tambahan candidate (nama, email, HP tetap di tabel users)
-CREATE TABLE candidate_profiles (
-  id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  user_id    INT UNSIGNED NOT NULL,
-  address    VARCHAR(255) NULL,
-  city       VARCHAR(100) NULL,
-  education  VARCHAR(255) NULL,
-  skills     TEXT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+-- 3. Data tambahan candidate (nama, email, HP tetap di tabel users)
+CREATE TABLE IF NOT EXISTS candidate_profiles (
+  id               INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id          INT UNSIGNED NOT NULL,
+  address          VARCHAR(255) NULL,
+  city             VARCHAR(100) NULL,
+  education        VARCHAR(255) NULL,
+  skills           TEXT NULL,
+  extracted_skills TEXT NULL COMMENT 'JSON daftar skill yang ditemukan dari CV',
+  ijazah           TEXT NULL,
+  sertifikat       TEXT NULL,
+  created_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uq_profiles_user (user_id),
   CONSTRAINT fk_profiles_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- Info file CV. File aslinya ada di backend/uploads/cv/
--- Candidate boleh punya beberapa baris (riwayat); yang aktif ditandai is_current = 1.
--- Baris lama dipertahankan karena bisa masih dipakai oleh lamaran yang sudah terkirim.
-CREATE TABLE cv_files (
+-- 4. Info file CV. File aslinya ada di backend/uploads/cv/
+CREATE TABLE IF NOT EXISTS cv_files (
   id                   INT UNSIGNED NOT NULL AUTO_INCREMENT,
   candidate_profile_id INT UNSIGNED NOT NULL,
   original_filename    VARCHAR(255) NOT NULL,
@@ -56,8 +73,8 @@ CREATE TABLE cv_files (
   CONSTRAINT fk_cv_profile FOREIGN KEY (candidate_profile_id) REFERENCES candidate_profiles (id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- Lowongan kerja / internship
-CREATE TABLE jobs (
+-- 5. Lowongan kerja / internship
+CREATE TABLE IF NOT EXISTS jobs (
   id               INT UNSIGNED NOT NULL AUTO_INCREMENT,
   title            VARCHAR(150) NOT NULL,
   department       VARCHAR(100) NOT NULL,
@@ -67,6 +84,7 @@ CREATE TABLE jobs (
   benefits         TEXT NULL,
   location         VARCHAR(100) NOT NULL,
   employment_type  ENUM('full_time', 'part_time', 'contract', 'internship') NOT NULL,
+  company_id       INT UNSIGNED NOT NULL,
   salary_min       INT UNSIGNED NULL,
   salary_max       INT UNSIGNED NULL,
   deadline         DATE NULL,
@@ -78,12 +96,12 @@ CREATE TABLE jobs (
   KEY idx_jobs_status (status),
   KEY idx_jobs_department (department),
   KEY idx_jobs_location (location),
-  CONSTRAINT fk_jobs_created_by FOREIGN KEY (created_by) REFERENCES users (id)
+  CONSTRAINT fk_jobs_created_by FOREIGN KEY (created_by) REFERENCES users (id),
+  CONSTRAINT fk_jobs_company FOREIGN KEY (company_id) REFERENCES companies (id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
--- Lamaran. UNIQUE (user_id, job_id) mencegah melamar lowongan yang sama dua kali.
--- note_internal hanya boleh dilihat HR.
-CREATE TABLE applications (
+-- 6. Lamaran. UNIQUE (user_id, job_id) mencegah melamar lowongan yang sama dua kali.
+CREATE TABLE IF NOT EXISTS applications (
   id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
   user_id       INT UNSIGNED NOT NULL,
   job_id        INT UNSIGNED NOT NULL,
@@ -103,10 +121,8 @@ CREATE TABLE applications (
   CONSTRAINT fk_applications_cv FOREIGN KEY (cv_file_id) REFERENCES cv_files (id)
 ) ENGINE=InnoDB;
 
--- Riwayat perubahan status, dipakai untuk timeline di sisi candidate.
--- old_status NULL berarti baris pertama (saat lamaran dikirim).
--- note adalah catatan yang boleh dilihat candidate.
-CREATE TABLE application_status_history (
+-- 7. Riwayat status lamaran
+CREATE TABLE IF NOT EXISTS application_status_history (
   id             INT UNSIGNED NOT NULL AUTO_INCREMENT,
   application_id INT UNSIGNED NOT NULL,
   old_status     ENUM('submitted', 'screening', 'interview', 'technical_test', 'accepted', 'rejected') NULL,
@@ -119,33 +135,3 @@ CREATE TABLE application_status_history (
   CONSTRAINT fk_history_application FOREIGN KEY (application_id) REFERENCES applications (id) ON DELETE CASCADE,
   CONSTRAINT fk_history_changed_by FOREIGN KEY (changed_by) REFERENCES users (id)
 ) ENGINE=InnoDB;
-
--- Daftar perusahaan/tenant (satu perusahaan = satu "pihak ketiga" yang memakai platform).
--- Kandidat (role 'candidate') tidak dipegang di sebuah perusahaan; mereka melamar lowongan
--- dari berbagai perusahaan. HRD (role 'hr') dan admin platform ('admin') selalu milik
--- tepat satu perusahaan, sehingga admin perusahaan A tidak bisa melihat data perusahaan B.
-CREATE TABLE companies (
-  id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  name        VARCHAR(150) NOT NULL,
-  slug        VARCHAR(150) NOT NULL,
-  email       VARCHAR(255) NOT NULL,
-  phone       VARCHAR(20)  NOT NULL,
-  address     TEXT NULL,
-  description TEXT NULL,
-  created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (id),
-  UNIQUE KEY uq_companies_slug (slug)
-) ENGINE=InnoDB;
-
--- HRD ('hr') dan admin ('admin') dipegang oleh sebuah perusahaan.
-ALTER TABLE users ADD COLUMN company_id INT UNSIGNED NULL AFTER role;
-ALTER TABLE users ADD CONSTRAINT fk_users_company FOREIGN KEY (company_id) REFERENCES companies (id) ON DELETE SET NULL;
-
--- Lowongan menjadi milik satu perusahaan.
-ALTER TABLE jobs ADD COLUMN company_id INT UNSIGNED NOT NULL AFTER employment_type;
-ALTER TABLE jobs ADD CONSTRAINT fk_jobs_company FOREIGN KEY (company_id) REFERENCES companies (id) ON DELETE CASCADE;
-
--- Data yang diekstrak dari CV (skill, ijazah, sertifikat) tersimpan di profil kandidat.
-ALTER TABLE candidate_profiles ADD COLUMN extracted_skills TEXT NULL COMMENT 'JSON daftar skill yang ditemukan dari CV';
-ALTER TABLE candidate_profiles ADD COLUMN ijazah TEXT NULL;
-ALTER TABLE candidate_profiles ADD COLUMN sertifikat TEXT NULL;

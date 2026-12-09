@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Briefcase, Building2, FileText, LayoutDashboard, LogOut, Settings, User, Users,
 } from 'lucide-react';
@@ -39,10 +39,23 @@ export default function DashboardLayout({ role }) {
     navigate('/');
   }
 
-  const items = [
-    ...MENUS[role],
-    { label: 'Keluar', icon: LogOut, onClick: handleLogout, divider: true },
-  ];
+  function renderFooter() {
+    return (
+      <div className="sidebar-auth">
+        <SidebarUser user={user} />
+        <Link to="/" className="side-btn" title="Beranda (Landing Page)">
+          <LayoutDashboard size={18} aria-hidden="true" />
+          <span className="sidebar-label">Beranda</span>
+        </Link>
+        <button type="button" className="side-btn sidebar-logout" onClick={handleLogout} title="Logout">
+          <LogOut size={18} aria-hidden="true" />
+          <span className="sidebar-label">Logout</span>
+        </button>
+      </div>
+    );
+  }
 
-  return <AppShell items={items} renderFooter={() => <SidebarUser user={user} />} padded />;
+  const items = MENUS[role];
+
+  return <AppShell items={items} renderFooter={renderFooter} padded />;
 }

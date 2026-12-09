@@ -4,7 +4,7 @@ import { success } from '../utils/response.js';
 import { escapeLike } from '../utils/html.js';
 import { parsePagination, buildPagination } from '../utils/pagination.js';
 import { getCompanyWhere } from '../middleware/auth.js';
-import { COMPANY } from '../utils/constants.js';
+import { COMPANY_NAME } from '../utils/constants.js';
 
 // Kolom yang ditampilkan pada daftar lowongan
 const LIST_COLUMNS = `j.id, j.title, j.department, j.location, j.employment_type,
@@ -56,7 +56,7 @@ export async function listJobs(req, res) {
   );
 
   success(res, 'Daftar lowongan', {
-    jobs: jobs.map((job) => ({ ...job, company: job.company || COMPANY.name })),
+    jobs: jobs.map((job) => ({ ...job, company: job.company || COMPANY_NAME })),
     pagination: buildPagination(total, page, limit),
   });
 }
@@ -144,8 +144,16 @@ function pickJobFields(body) {
 }
 
 export async function createJob(req, res) {
-  const companyId = req.user.company_id;
-  if (!companyId) throw new AppError('Hanya HRD dari perusahaan yang bisa membuat lowongan', 403);
+  // Admin can specify company_id, HR must use their own company_id
+  let companyId = req.user.company_id;
+
+  if (req.user.role === 'admin' && req.body.company_id) {
+    companyId = Number(req.body.company_id);
+  }
+
+  if (!companyId) {
+    throw new AppError('Perusahaan harus ditentukan', 400);
+  }
 
   const [result] = await pool.query(
     `INSERT INTO jobs (title, department, description, responsibilities, qualifications, benefits,
@@ -157,6 +165,20 @@ export async function createJob(req, res) {
 }
 
 export async function updateJob(req, res) {
+  // Verify job belongs to user's company (for HR) or user is admin
+  const [[{ company_id }]] = await pool.query('SELECT company_id FROM jobs WHERE id = ?', [req.params.id]);
+  if (!company_id) throw new AppError('Lowongan tidak ditemukan', 404);
+
+  const isHR = req.user.role === 'hr';
+  const isAdmin = req.user.role === 'admin';
+
+  if (isHR && company_id !== req.user.company_id) {
+    throw new AppError('Anda tidak memiliki akses ke lowongan ini', 403);
+  }
+  if (!isAdmin && !isHR) {
+    throw new AppError('Anda tidak memiliki akses ke lowongan ini', 403);
+  }
+
   const [result] = await pool.query(
     `UPDATE jobs SET title = ?, department = ?, description = ?, responsibilities = ?,
        qualifications = ?, benefits = ?, location = ?, employment_type = ?,
@@ -170,6 +192,20 @@ export async function updateJob(req, res) {
 
 // Untuk tombol aktifkan / nonaktifkan
 export async function updateJobStatus(req, res) {
+  // Verify job belongs to user's company (for HR) or user is admin
+  const [[{ company_id, status: jobStatus }]] = await pool.query('SELECT company_id, status FROM jobs WHERE id = ?', [req.params.id]);
+  if (!company_id) throw new AppError('Lowongan tidak ditemukan', 404);
+
+  const isHR = req.user.role === 'hr';
+  const isAdmin = req.user.role === 'admin';
+
+  if (isHR && company_id !== req.user.company_id) {
+    throw new AppError('Anda tidak memiliki akses ke lowongan ini', 403);
+  }
+  if (!isAdmin && !isHR) {
+    throw new AppError('Anda tidak memiliki akses ke lowongan ini', 403);
+  }
+
   const [result] = await pool.query('UPDATE jobs SET status = ? WHERE id = ?', [
     req.body.status,
     req.params.id,
@@ -179,6 +215,20 @@ export async function updateJobStatus(req, res) {
 }
 
 export async function deleteJob(req, res) {
+  // Verify job belongs to user's company (for HR) or user is admin
+  const [[{ company_id }]] = await pool.query('SELECT company_id FROM jobs WHERE id = ?', [req.params.id]);
+  if (!company_id) throw new AppError('Lowongan tidak ditemukan', 404);
+
+  const isHR = req.user.role === 'hr';
+  const isAdmin = req.user.role === 'admin';
+
+  if (isHR && company_id !== req.user.company_id) {
+    throw new AppError('Anda tidak memiliki akses ke lowongan ini', 403);
+  }
+  if (!isAdmin && !isHR) {
+    throw new AppError('Anda tidak memiliki akses ke lowongan ini', 403);
+  }
+
   const [[{ total }]] = await pool.query(
     'SELECT COUNT(*) AS total FROM applications WHERE job_id = ?',
     [req.params.id]

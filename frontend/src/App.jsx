@@ -38,7 +38,11 @@ import AdminCompany from './pages/admin/AdminCompany.jsx';
 export default function App() {
   return (
     <Routes>
-      {/* Halaman publik */}
+      {/* Auth pages - full screen, no sidebar/footer */}
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+
+      {/* Halaman publik dengan sidebar & footer */}
       <Route element={<PublicLayout />}>
         <Route path="/" element={<Home />} />
         <Route path="/karir" element={<Careers />} />
@@ -46,8 +50,6 @@ export default function App() {
         <Route path="/tentang-kami" element={<About />} />
         <Route path="/blog" element={<Blog />} />
         <Route path="/kontak" element={<Contact />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
 
         {/* Form lamaran: hanya kandidat yang sudah login */}
         <Route element={<ProtectedRoute role="candidate" />}>

@@ -1,144 +1,283 @@
-// Membuat akun HR untuk setiap perusahaan dan beberapa lowongan contoh.
+// Seed database untuk Talentry Recruitment Platform - Multi-tenant job platform
 // Jalankan dari folder backend: npm run seed
 import bcrypt from 'bcrypt';
 import { pool } from '../src/config/db.js';
+import { runMigrations } from './migrate.js';
 
-const adminEmail = process.env.ADMIN_EMAIL || 'admin@nusantaratech.id';
+const adminEmail = process.env.ADMIN_EMAIL || 'admin@talentry.id';
 const adminPassword = process.env.ADMIN_PASSWORD || 'Admin12345';
 
-// Contoh perusahaan (pihak ketiga) yang terdaftar di platform.
+// Contoh perusahaan (pihak ketiga) yang terdaftar di platform Talentry.
 const companies = [
   {
-    name: 'NusantaraTech',
-    slug: 'nusantaratech',
-    email: 'hr@nusantaratech.id',
+    name: 'DataVision Solutions',
+    slug: 'datavision',
+    email: 'hr@datavision.id',
     phone: '081200000001',
-    address: 'Jl. Raya Darmo No. 88, Surabaya, Jawa Timur 60265',
-    description: 'Perusahaan teknologi yang membuka lowongan Frontend, Backend, Data Analyst, dan HR.',
+    address: 'Jl. Merdeka No. 45, Jakarta Pusat, DKI Jakarta 10111',
+    description: 'Perusahaan data science dan analisis bisnis yang membuka lowongan Data Scientist, Data Analyst, dan Business Analyst.',
   },
   {
-    name: 'TechCorp Indonesia',
-    slug: 'techcorp',
-    email: 'hr@techcorp.id',
+    name: 'FinTech Synergy',
+    slug: 'fintechsynergy',
+    email: 'hr@fintechsynergy.id',
     phone: '081200000002',
-    address: 'Glove Tower, Jakarta Utara, DKI Jakarta',
-    description: 'Perusahaan teknologi yang membuka lowongan Backend, Data Analyst, dan HR.',
+    address: 'Gedung Prisma, Lantai 8, Jalan Sudirman No. 12, Jakarta Pusat, DKI Jakarta',
+    description: 'Perusahaan fintech dan konsultasi keuangan yang membuka lowongan IT Finance Consultant, Financial Analyst, dan Business Analyst.',
   },
   {
-    name: 'Kreatif Desain',
-    slug: 'kreatifdesain',
-    email: 'hr@kreatifdesain.id',
+    name: 'Innovate Labs',
+    slug: 'innovatelabs',
+    email: 'hr@innovatelabs.id',
     phone: '081200000003',
-    address: 'Jl. Seni Rupa No. 12, Bandung, Jawa Barat',
-    description: 'Perusahaan desain yang membuka lowongan UI/UX Designer dan Frontend.',
+    address: 'Jl. Setiabudi No. 88, Bandung, Jawa Barat 12790',
+    description: 'Perusahaan teknologi inovasi yang membuka lowongan Data Scientist, Business Analyst, dan IT Finance Consultant.',
   },
 ];
 
-const jobs = [
+// Job definitions for IT Finance Consulting
+const itFinanceConsultingJobs = [
   {
-    title: 'Frontend Developer',
-    department: 'Engineering',
-    location: 'Surabaya',
+    title: 'IT Finance Consultant',
+    department: 'Finance & IT',
+    location: 'Jakarta',
     employment_type: 'full_time',
-    salary_min: 9000000,
-    salary_max: 14000000,
-    deadline: 45,
+    salary_min: 12000000,
+    salary_max: 18000000,
     description:
-      'Anda akan bergabung dengan tim produk untuk membangun antarmuka aplikasi web yang dipakai pelanggan bisnis kami setiap hari.',
+      'Anda akan membantu mengintegrasikan teknologi finansial dengan sistem perusahaan untuk optimasi proses keuangan.',
     responsibilities:
-      'Membangun dan merawat antarmuka web dengan React\nBekerja sama dengan desainer dan backend developer\nMenulis kode yang rapi, mudah diuji, dan mudah dirawat\nMemperbaiki bug dan meningkatkan performa halaman',
+      'Menganalisis kebutuhan sistem keuangan dan teknologi\nMerancang solusi integrasi antara sistem ERP dan tools keuangan\nBekerja sama dengan tim IT dan finance\nMembuat dokumentasi proses bisnis dan teknis',
     qualifications:
-      'Pengalaman minimal 2 tahun dengan React dan JavaScript\nMemahami HTML, CSS, dan desain responsif\nTerbiasa menggunakan Git dan REST API\nMampu bekerja dalam tim',
-    benefits: 'BPJS Kesehatan dan Ketenagakerjaan\nTunjangan internet\nCuti tahunan 12 hari\nBudget pelatihan tahunan',
+      'Pengalaman minimal 2 tahun di bidang IT Finance atau Financial Technology\nPengalaman dengan ERP seperti SAP atau Oracle\nMemahami konsep keuangan dasar dan reporting\nKemampuan analisis kuantitatif',
+    benefits: 'BPJS Kesehatan dan Ketenagakerjaan\nTunjangan transportasi\nCuti tahunan 15 hari\nBonus performa tahunan',
   },
   {
-    title: 'Backend Developer',
-    department: 'Engineering',
+    title: 'Financial Systems Analyst',
+    department: 'Finance & IT',
     location: 'Jakarta',
     employment_type: 'full_time',
     salary_min: 10000000,
-    salary_max: 16000000,
-    deadline: 40,
+    salary_max: 14000000,
     description:
-      'Anda akan mengembangkan layanan backend dan API yang menjadi dasar seluruh produk NusantaraTech.',
+      'Analisis dan pengembangan sistem keuangan untuk mendukung operasional perusahaan.',
     responsibilities:
-      'Merancang dan membangun REST API dengan Node.js\nMengelola skema dan query database MySQL\nMenjaga keamanan dan kestabilan layanan\nMelakukan code review bersama tim',
+      'Analisis kebutuhan sistem keuangan\nMembuat spesifikasi program akuntansi\nBekerja sama dengan vendor software\nMembantu implementation sistem baru',
     qualifications:
-      'Pengalaman minimal 2 tahun dengan Node.js dan Express\nMemahami desain database relasional dan SQL\nMemahami autentikasi (JWT) dan praktik keamanan dasar\nTerbiasa menulis dokumentasi teknis',
-    benefits: 'BPJS Kesehatan dan Ketenagakerjaan\nAsuransi kesehatan tambahan\nJam kerja fleksibel\nBudget pelatihan tahunan',
+      'Pendidikan minimal S1 Teknik Informatika atau Manajemen Keuangan\nPengalaman dengan database MySQL/PostgreSQL\nKemampuan scripting untuk automasi proses\n pengalaman dengan tools keuangan',
+    benefits: 'BPJS Kesehatan dan Ketenagakerjaan\nTunjangan internet\nPelatihan profesi teknisi',
   },
   {
-    title: 'UI/UX Designer',
-    department: 'Design',
+    title: 'Business Analyst - Finance',
+    department: 'Finance & IT',
+    location: 'Jakarta',
+    employment_type: 'full_time',
+    salary_min: 9000000,
+    salary_max: 13000000,
+    description:
+      'Menganalisis proses bisnis dan teknologi untuk perbaikan proses keuangan perusahaan.',
+    responsibilities:
+      'Mengumpulkan dan menganalisis kebutuhan bisnis\nMembuat dokumen proses dan alur kerja\nMengkoordinasi antara tim IT dan finance\nMenyusun laporan analisis dan rekomendasi',
+    qualifications:
+      'Pengalaman minimal 2 tahun sebagai Business Analyst\nPengetahuan dasar tentang proses keuangan perusahaan\nKemampuan membuat dokumen use case\nKomunikasi yang baik',
+    benefits: 'BPJS Kesehatan dan Ketenagakerjaan\nCuti tahunan 12 hari',
+  },
+];
+
+// Job definitions for business analyst
+const businessAnalystJobs = [
+  {
+    title: 'Business Analyst',
+    department: 'Business Development',
     location: 'Bandung',
     employment_type: 'full_time',
     salary_min: 8000000,
     salary_max: 12000000,
-    deadline: 30,
     description:
-      'Anda akan merancang pengalaman pengguna untuk produk web kami, dari riset sederhana sampai desain akhir yang siap dikembangkan.',
+      'Anda akan menganalisis proses bisnis dan teknologi untuk mendukung pertumbuhan perusahaan.',
     responsibilities:
-      'Membuat wireframe, prototipe, dan desain antarmuka\nMelakukan riset dan uji coba dengan pengguna\nMenjaga konsistensi desain di seluruh produk\nBerdiskusi dengan developer saat implementasi',
+      'Mengumpulkan dan menganalisis kebutuhan bisnis\nMembuat dokumen proses dan alur kerja\nMengkoordinasi antara tim teknis dan non-teknis\nMenyusun laporan analisis dan rekomendasi',
     qualifications:
-      'Portofolio desain produk digital\nMahir menggunakan Figma\nMemahami prinsip aksesibilitas dan desain responsif\nKomunikasi yang baik',
+      'Pengalaman minimal 2 tahun sebagai Business Analyst\nPengalaman dengan metodologi agile\nKemampuan membuat diagram alur dan use case\nKomunikasi yang baik',
     benefits: 'BPJS Kesehatan dan Ketenagakerjaan\nTunjangan perangkat kerja\nCuti tahunan 12 hari',
   },
   {
-    title: 'Internship Frontend Developer',
-    department: 'Engineering',
-    location: 'Surabaya',
-    employment_type: 'internship',
-    salary_min: 2500000,
-    salary_max: 3000000,
-    deadline: 35,
+    title: 'Senior Business Analyst',
+    department: 'Business Development',
+    location: 'Bandung',
+    employment_type: 'full_time',
+    salary_min: 12000000,
+    salary_max: 18000000,
     description:
-      'Program magang selama 6 bulan untuk mahasiswa tingkat akhir yang ingin belajar membangun aplikasi web bersama tim engineering.',
+      'Memimpin proyek analisis bisnis untuk inisiatif transformasi digital perusahaan.',
     responsibilities:
-      'Membantu membangun komponen antarmuka dengan React\nMemperbaiki bug yang ditugaskan mentor\nMengikuti code review dan sesi belajar mingguan',
+      'Memimpin tim analisis untuk proyek besar\nMengatasi tantangan bisnis kompleks\nMembuat strategi improvement process\nMentor junior analyst',
     qualifications:
-      'Mahasiswa tingkat akhir jurusan Informatika atau bidang terkait\nMemahami dasar HTML, CSS, dan JavaScript\nMemiliki proyek pribadi atau tugas kuliah yang bisa ditunjukkan\nBersedia magang penuh waktu minimal 6 bulan',
-    benefits: 'Uang saku bulanan\nMentoring langsung dari engineer\nSertifikat magang\nKesempatan menjadi karyawan tetap',
+      'Pengalaman minimal 5 tahun sebagai Business Analyst\nPengalaman dengan proyek digital transformation\nKemampuan manajemen proyek\nPengalaman dengan tools seperti Jira, Confluence',
+    benefits: 'BPJS Kesehatan dan Ketenagakerjaan\nBudget pelatihan tahunan\nBonus performa',
   },
   {
-    title: 'Internship Data Analyst',
-    department: 'Data',
-    location: 'Jakarta',
-    employment_type: 'internship',
-    salary_min: 2500000,
-    salary_max: 3000000,
-    deadline: 35,
+    title: 'Product Analyst',
+    department: 'Product Management',
+    location: 'Bandung',
+    employment_type: 'full_time',
+    salary_min: 9000000,
+    salary_max: 14000000,
     description:
-      'Magang selama 6 bulan di tim data untuk membantu menyiapkan laporan dan analisis yang dipakai tim produk dan bisnis.',
+      'Menganalisis data pengguna dan fitur produk untuk mengoptimalkan pengalaman pengguna.',
     responsibilities:
-      'Membersihkan dan merapikan data\nMembuat laporan dan visualisasi sederhana\nMembantu tim menjawab pertanyaan bisnis dengan data',
+      'Analisis data pengguna dan behavior\nMembuat insight untuk tim produk\nMenguji hipotesis fitur baru\nMenyusun laporan KPI produk',
     qualifications:
-      'Mahasiswa tingkat akhir jurusan Statistika, Informatika, atau bidang terkait\nMemahami SQL dan spreadsheet\nMemahami dasar statistik\nTeliti dan suka belajar',
-    benefits: 'Uang saku bulanan\nMentoring langsung dari data analyst\nSertifikat magang',
+      'Pengalaman dengan analisis data dan BI tools\nPengetahuan dasar tentang UX dan product management\nKemampuan SQL dan excel\nPengalaman dengan tools Google Analytics',
+    benefits: 'BPJS Kesehatan dan Ketenagakerjaan\nCuti tahunan 12 hari\nBudget pelatihan',
+  },
+];
+
+// Job definitions for data science
+const dataScienceJobs = [
+  {
+    title: 'Data Scientist',
+    department: 'Data Science',
+    location: 'Surabaya',
+    employment_type: 'full_time',
+    salary_min: 15000000,
+    salary_max: 25000000,
+    description:
+      'Anda akan mengembangkan model machine learning untuk mendukung keputusan bisnis perusahaan.',
+    responsibilities:
+      'Mengembangkan model machine learning untuk berbagai use case\nMelakukan eksplorasi dan analisis data\nMembuat visualisasi hasil analisis\nBekerja sama dengan tim produk untuk implementasi',
+    qualifications:
+      'Pengalaman minimal 2 tahun sebagai Data Scientist\nPengalaman dengan Python dan libraries seperti sklearn, pandas\nPengalaman dengan SQL dan database\nPengetahuan dasar tentang machine learning',
+    benefits: 'BPJS Kesehatan dan Ketenagakerjaan\nBudget komputer profesi\nCuti tahunan 15 hari',
   },
   {
-    title: 'HR Generalist',
-    department: 'Human Resources',
+    title: 'Machine Learning Engineer',
+    department: 'Data Science',
     location: 'Surabaya',
-    employment_type: 'contract',
-    salary_min: 6500000,
-    salary_max: 9000000,
-    deadline: 25,
+    employment_type: 'full_time',
+    salary_min: 14000000,
+    salary_max: 22000000,
     description:
-      'Kontrak 12 bulan untuk membantu proses rekrutmen, administrasi karyawan, dan kegiatan pengembangan tim.',
+      'Mengembangkan dan memelihara sistem machine learning yang dapat diproduksi.',
     responsibilities:
-      'Mengelola proses rekrutmen dari penyaringan sampai penawaran kerja\nMengurus administrasi karyawan dan kontrak\nMenyiapkan kegiatan onboarding karyawan baru',
+      'Mengembangkan pipeline data dan training model\nMengoptimalkan performa model produksi\nBekerja sama dengan tim backend untuk deployment\nMemantau dan memperbaiki model yang berjalan',
     qualifications:
-      'Pengalaman minimal 1 tahun di bidang HR\nMemahami dasar hukum ketenagakerjaan di Indonesia\nKomunikasi dan organisasi yang baik\nMahir menggunakan spreadsheet',
-    benefits: 'BPJS Kesehatan dan Ketenagakerjaan\nCuti tahunan 12 hari\nPerpanjangan kontrak berdasarkan kinerja',
+      'Pengalaman minimal 2 tahun dengan ML engineering\nPengalaman dengan TensorFlow, PyTorch, atau similar\nPengalaman dengan cloud platforms (AWS, GCP, Azure)\nPengetahuan tentang MLOps',
+    benefits: 'BPJS Kesehatan dan Ketenagakerjaan\nBudget pelatihan teknis\nRemote work option',
+  },
+  {
+    title: 'Data Analyst',
+    department: 'Data Science',
+    location: 'Surabaya',
+    employment_type: 'full_time',
+    salary_min: 8000000,
+    salary_max: 12000000,
+    description:
+      'Menganalisis data bisnis untuk menghasilkan insight yang dapat ditindaklanjuti.',
+    responsibilities:
+      'Mengumpulkan dan membersihkan data dari berbagai sumber\nMembuat laporan dan dashboard visualisasi\nMenganalisis data untuk mendukung keputusan bisnis\nMenjaga kualitas data',
+    qualifications:
+      'Pengalaman minimal 2 tahun sebagai Data Analyst\nPengalaman dengan SQL dan excel\nPengalaman dengan tools visualisasi seperti Power BI atau Tableau\nAnalisis kuantitatif yang kuat',
+    benefits: 'BPJS Kesehatan dan Ketenagakerjaan\nCuti tahunan 12 hari\nBudget pelatihan',
+  },
+  {
+    title: 'Data Engineer',
+    department: 'Data Science',
+    location: 'Surabaya',
+    employment_type: 'full_time',
+    salary_min: 12000000,
+    salary_max: 18000000,
+    description:
+      'Membangun dan memelihara infrastruktur data untuk proses analisis.',
+    responsibilities:
+      'Membangun dan mengelola pipeline data ETL\nMengelola data warehouse dan sistem penyimpanan\nOptimasi performa query dan data processing\nKolaborasi dengan tim data science',
+    qualifications:
+      'Pengalaman minimal 3 tahun dengan data engineering\nPengalaman dengan Apache Airflow, DBT, atau similar\nPengalaman dengan cloud data services\nPengetahuan tentang big data technologies',
+    benefits: 'BPJS Kesehatan dan Ketenagakerjaan\nBudget komputer profesi\nCuti tahunan 15 hari',
+  },
+];
+
+// Candidate profiles with ijazah and sertifikat info
+const candidateProfiles = [
+  {
+    full_name: 'Ahmad Rizky Pratama',
+    email: 'rizky.pratama@email.com',
+    phone: '081234567890',
+    company_job: 'DataVision Solutions',
+    address: 'Jl. Mawar No. 12, Jakarta Selatan',
+    city: 'Jakarta',
+    education: 'S1 Ilmu Komputer, Universitas Indonesia',
+    skills: 'Python, SQL, Machine Learning, Pandas, Scikit-learn',
+    ijazah: 'Ijazah S1 Ilmu Komputer - Universitas Indonesia, No: D2020001, Tanggal: 15 Januari 2020',
+    sertifikat: 'Google Cloud Certified - Professional Data Engineer, AWS Certified Data Analytics Specialty, Machine Learning Certification - Coursera',
+  },
+  {
+    full_name: 'Siti Nurhaliza',
+    email: 'siti.nhaliza@email.com',
+    phone: '081234567891',
+    company_job: 'FinTech Synergy',
+    address: 'Jl. Merdeka No. 5, Bandung',
+    city: 'Bandung',
+    education: 'S1 Manajemen Keuangan, Universitas Padjadjaran',
+    skills: 'Financial Analysis, ERP, SAP, SQL, Excel',
+    ijazah: 'Ijazah S1 Manajemen Keuangan - Universitas Padjadjaran, No: F2019005, Tanggal: 10 Juli 2019',
+    sertifikat: 'Certified Financial Analyst - CFA Institute Level 1 Passed, SAP FICO Certification, ITIL Foundation Certificate',
+  },
+  {
+    full_name: 'Budi Santoso',
+    email: 'budi.santoso@email.com',
+    phone: '081234567892',
+    company_job: 'Innovate Labs',
+    address: 'Jl. Cibadak No. 88, Bandung',
+    city: 'Bandung',
+    education: 'S1 Teknik Informatika, Institut Teknologi Bandung',
+    skills: 'Data Analysis, Business Process, Agile, JIRA, Confluence',
+    ijazah: 'Ijazah S1 Teknik Informatika - Institut Teknologi Bandung, No: ITB-2018-007, Tanggal: 20 Agustus 2018',
+    sertifikat: 'Certified Business Analysis Professional - CBAP, Agile Certified Practitioner - PMI, SQL Certification - Oracle',
+  },
+  {
+    full_name: 'Dewi Lestari',
+    email: 'dewi.lestari@email.com',
+    phone: '081234567893',
+    company_job: 'DataVision Solutions',
+    address: 'Jl. Sudirman No. 20, Surabaya',
+    city: 'Surabaya',
+    education: 'S1 Statistik, Universitas Airlangga',
+    skills: 'R, Python, SQL, Data Visualization, Tableau',
+    ijazah: 'Ijazah S1 Statistik - Universitas Airlangga, No: UA-STAT-2017-003, Tanggal: 28 Juni 2017',
+    sertifikat: 'Data Science Certification - IBM, Tableau Desktop Specialist, R Programming Certification',
+  },
+  {
+    full_name: 'Andi Wijaya',
+    email: 'andiwijaya@email.com',
+    phone: '081234567894',
+    company_job: 'FinTech Synergy',
+    address: 'Jl. Senen No. 45, Jakarta Pusat',
+    city: 'Jakarta',
+    education: 'S1 Sistem Informasi, Universitas Indonesia',
+    skills: 'Business Analysis, Requirements Gathering, UAS, BPMN, Visio',
+    ijazah: 'Ijazah S1 Sistem Informasi - Universitas Indonesia, No: UI-2019-012, Tanggal: 3 Maret 2019',
+    sertifikat: 'Certified Business Analyst - IIBA, BPMN Certification, Excel for Business Analysis',
+  },
+  {
+    full_name: 'Rina Maya Sari',
+    email: 'rina.maya@email.com',
+    phone: '081234567895',
+    company_job: 'Innovate Labs',
+    address: 'Jl. Setiabudi No. 15, Bandung',
+    city: 'Bandung',
+    education: 'S1 Ilmu Komputer, Universitas Diponegoro',
+    skills: 'Machine Learning, Python, Deep Learning, TensorFlow, PyTorch',
+    ijazah: 'Ijazah S1 Ilmu Komputer - Universitas Diponegoro, No: UNDIP-2020-008, Tanggal: 30 September 2020',
+    sertifikat: 'Deep Learning Specialization - Coursera, TensorFlow Developer Certificate, AWS Machine Learning Specialty',
   },
 ];
 
 async function createCompanies() {
-  const [rows] = await pool.query('SELECT id, slug FROM companies');
-  if (rows.length === companies.length) {
-    console.log('Perusahaan sudah ada, melewati pembuatan.');
-    return rows;
-  }
+  // Drop existing companies to start fresh with new seed data
+  await pool.query('DELETE FROM companies');
+  console.log('Membersihkan data perusahaan lama.');
+
   const result = [];
   for (const c of companies) {
     const [res] = await pool.query(
@@ -147,45 +286,88 @@ async function createCompanies() {
     );
     result.push({ id: res.insertId, ...c });
   }
+  console.log(`${result.length} perusahaan dibuat.`);
   return result;
 }
 
 async function ensureAdminUser() {
-  const [rows] = await pool.query('SELECT id FROM users WHERE email = ?', [adminEmail]);
-  if (rows.length > 0) return rows[0].id;
   const hash = await bcrypt.hash(adminPassword, 10);
+
+  // Delete any existing admin user
+  await pool.query('DELETE FROM users WHERE role = "admin"');
+
   const [res] = await pool.query(
     'INSERT INTO users (full_name, email, phone, password_hash, role, company_id) VALUES (?, ?, ?, ?, "admin", NULL)',
-    ['Tim Pengelola Platform', adminEmail, '081200000099', hash]
+    ['Tim Pengelola Platform Talentry', adminEmail, '081200000099', hash]
   );
   return res.insertId;
 }
 
-async function ensureHrUser(companyId, companyName) {
-  const email = `hr@${companies[companyId - 1].slug}.id`;
-  const [rows] = await pool.query('SELECT id FROM users WHERE email = ?', [email]);
-  if (rows.length > 0) return rows[0].id;
+async function ensureHrUser(company) {
+  const email = `hr@${company.slug}.id`;
   const hash = await bcrypt.hash('Admin12345', 10);
+
+  // Delete any existing HR user with this email from old seed
+  await pool.query('DELETE FROM users WHERE email = ?', [email]);
+
   const [res] = await pool.query(
     'INSERT INTO users (full_name, email, phone, password_hash, role, company_id) VALUES (?, ?, ?, ?, "hr", ?)',
-    [`HR ${companyName}`, email, '081200000000', hash, companyId]
+    [`HR ${company.name}`, email, '081200000000', hash, company.id]
   );
   return res.insertId;
 }
 
-async function seedJobs(companies, adminId) {
-  const [total] = await pool.query('SELECT COUNT(*) AS total FROM jobs');
-  if (total[0].total > 0) {
-    console.log('Tabel jobs sudah berisi data, lowongan contoh dilewati.');
-    return;
+async function seedCandidateProfiles(companies) {
+  // Remove existing candidates to start fresh
+  const [existing] = await pool.query('SELECT user_id FROM candidate_profiles');
+  if (existing.length > 0) {
+    console.log('Membersihkan data kandidat lama...');
+    await pool.query('DELETE FROM candidate_profiles');
+    await pool.query('DELETE FROM users WHERE role = "candidate"');
   }
 
-  // Buat pekerjaan untuk setiap perusahaan, dipegang oleh HR perusahaan masing-masing.
-  for (const company of companies) {
-    const hrId = await ensureHrUser(company.id, company.name);
-    const deadline = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
-    for (let i = 0; i < jobs.length; i += 1) {
-      const j = jobs[i];
+  for (const profile of candidateProfiles) {
+    // Find matching company
+    const company = companies.find(c => c.name === profile.company_job);
+
+    // Create user for candidate
+    const hash = await bcrypt.hash('Candidate123', 10);
+    const [userRes] = await pool.query(
+      'INSERT INTO users (full_name, email, phone, password_hash, role, company_id) VALUES (?, ?, ?, ?, "candidate", ?)',
+      [profile.full_name, profile.email, profile.phone, hash, company.id]
+    );
+
+    // Create candidate profile
+    await pool.query(
+      'INSERT INTO candidate_profiles (user_id, address, city, education, skills, ijazah, sertifikat) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [userRes.insertId, profile.address, profile.city, profile.education, profile.skills, profile.ijazah, profile.sertifikat]
+    );
+  }
+  console.log(`${candidateProfiles.length} candidate profiles dibuat.`);
+}
+
+async function seedJobs(companies) {
+  // Remove existing jobs to start fresh
+  const [oldJobs] = await pool.query('SELECT COUNT(*) AS total FROM jobs');
+  if (oldJobs[0].total > 0) {
+    console.log('Membersihkan lowongan lama...');
+    await pool.query('DELETE FROM jobs');
+    await pool.query('DELETE FROM applications');
+    await pool.query('DELETE FROM application_status_history');
+  }
+
+  const deadline = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+
+  // Map companies to their job types
+  const companyJobs = [
+    { company: companies[0], jobs: [...itFinanceConsultingJobs, ...businessAnalystJobs] }, // DataVision Solutions
+    { company: companies[1], jobs: [...itFinanceConsultingJobs, ...businessAnalystJobs] }, // FinTech Synergy
+    { company: companies[2], jobs: [...dataScienceJobs, ...businessAnalystJobs] }, // Innovate Labs
+  ];
+
+  for (const { company, jobs } of companyJobs) {
+    const hrId = await ensureHrUser(company);
+    for (const j of jobs) {
       await pool.query(
         `INSERT INTO jobs
           (title, department, location, employment_type, salary_min, salary_max, deadline, status, created_by, description, responsibilities, qualifications, benefits, company_id)
@@ -199,14 +381,16 @@ async function seedJobs(companies, adminId) {
     }
     console.log(`${jobs.length} lowongan ${company.name} dibuat.`);
   }
-  console.log(`${jobs.length * companies.length} lowongan contoh dibuat.`);
+  console.log('Lowongan contoh telah dibuat.');
 }
 
 async function seed() {
+  await runMigrations();
   const companies = await createCompanies();
   const adminId = await ensureAdminUser();
   console.log('Aplikasi admin (platform-wide):', adminEmail, '/', adminPassword);
-  await seedJobs(companies, adminId);
+  await seedCandidateProfiles(companies);
+  await seedJobs(companies);
   console.log('Selesai seeding.');
 }
 
