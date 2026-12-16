@@ -136,13 +136,6 @@ export default function Footer() {
           </div>
         </div>
       </div>
-
-      {/* Made with love indicator */}
-      <div className="footer-credit">
-        <div className="container">
-          <p>Dibangun dengan <span className="heart" aria-hidden="true">♥</span> untuk talenta Indonesia</p>
-        </div>
-      </div>
     </footer>
   );
 }

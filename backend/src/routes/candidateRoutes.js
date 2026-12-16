@@ -9,13 +9,13 @@ const router = Router();
 
 const idRule = param('id').isInt({ min: 1 }).withMessage('ID tidak valid');
 
-router.get('/:id', authenticate, [idRule, validate], getCandidate);
+router.get('/:id', authenticate, ...validate([idRule]), getCandidate);
 
 router.put(
   '/:id',
   authenticate,
   authorize('candidate'),
-  [
+  ...validate([
     idRule,
     body('full_name').trim().isLength({ min: 2, max: 100 }).withMessage('Nama lengkap wajib diisi (2-100 karakter)'),
     body('email').trim().toLowerCase().isEmail().withMessage('Format email tidak valid').isLength({ max: 150 }).withMessage('Email terlalu panjang'),
@@ -24,8 +24,7 @@ router.put(
     body('city').trim().isLength({ max: 100 }).withMessage('Kota maksimal 100 karakter'),
     body('education').trim().isLength({ max: 255 }).withMessage('Pendidikan maksimal 255 karakter'),
     body('skills').trim().isLength({ max: 1000 }).withMessage('Skills maksimal 1000 karakter'),
-    validate,
-  ],
+  ]),
   updateCandidate
 );
 

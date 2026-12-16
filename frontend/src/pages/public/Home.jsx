@@ -1,20 +1,47 @@
+import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Briefcase, Clock, TrendingUp, CheckCircle2, Shield, Users, Target, Zap, ArrowRight, Star } from 'lucide-react';
+import { Briefcase, Clock, TrendingUp, CheckCircle2, Shield, Users, Target, Zap, ArrowRight, Star, SearchX } from 'lucide-react';
 import SearchBar from '../../components/SearchBar.jsx';
 import JobListItem from '../../components/JobListItem.jsx';
 import { Loading, EmptyState, ErrorMessage } from '../../components/States.jsx';
 import { useFetch } from '../../hooks/useFetch.js';
 import { COMPANY } from '../../utils/constants.js';
 
+const DEBOUNCE_MS = 300;
+
 export default function Home() {
   const navigate = useNavigate();
   const latest = useFetch('/jobs?limit=6');
   const popular = useFetch('/jobs?sort=popular&limit=5');
 
-  function handleSearch({ q, location }) {
+  // Live search state
+  const [searchTerm, setSearchTerm] = useState('');
+  const pendingRef = useRef(null);
+
+  // Fetch search results dengan debounce
+  const [searchQuery, setSearchQuery] = useState(null);
+
+  useEffect(() => {
+    if (pendingRef.current) clearTimeout(pendingRef.current);
+
+    if (!searchTerm.trim()) {
+      setSearchQuery(null);
+      return;
+    }
+
+    pendingRef.current = setTimeout(() => {
+      setSearchQuery(new URLSearchParams({ q: searchTerm.trim(), limit: 10 }).toString());
+    }, DEBOUNCE_MS);
+
+    return () => clearTimeout(pendingRef.current);
+  }, [searchTerm]);
+
+  const searchResults = useFetch(searchQuery ? `/jobs?${searchQuery}` : null);
+
+  // Handler untuk redirect ke karir (gunakan untuk tombol "Lihat semua" atau di mobile)
+  function goToKarir() {
     const params = new URLSearchParams();
-    if (q) params.set('q', q);
-    if (location) params.set('location', location);
+    if (searchTerm.trim()) params.set('q', searchTerm.trim());
     navigate(`/karir?${params}`);
   }
 
@@ -90,7 +117,7 @@ export default function Home() {
                 Ribuan lowongan kerja & internship dari perusahaan terkemuka.
                 Lamaran satu klik, rekomendasi AI, dan tracking status real-time.
               </p>
-              <SearchBar onSearch={handleSearch} large />
+              <SearchBar onSearch={({ q }) => setSearchTerm(q)} large />
               <div className="hero-trust">
                 <div className="trust-logos">
                   <span className="muted small">Dipercaya oleh tim HR di:</span>
@@ -288,6 +315,47 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      {/* ========== SEARCH RESULTS (Live Search) ========== */}
+      {searchTerm.trim() && (
+        <section className="section search-results section-last" aria-labelledby="search-results-title">
+          <div className="container">
+            <header className="section-header">
+              <h2 id="search-results-title">Hasil Pencarian untuk "{searchTerm}"</h2>
+              {searchResults.loading ? (
+                <span className="muted">Mencari...</span>
+              ) : (
+                <Link to="/karir" className="text-link" onClick={goToKarir}>
+                  Lihat semua hasil <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+              )}
+            </header>
+
+            {searchResults.error && (
+              <ErrorMessage message={searchResults.error} onRetry={searchResults.reload} />
+            )}
+
+            {searchResults.data && searchResults.data.jobs.length === 0 && (
+              <EmptyState
+                icon={SearchX}
+                title="Tidak ada hasil yang cocok"
+                text="Coba kata kunci lain atau kata yang lebih umum."
+              />
+            )}
+
+            {searchResults.data && searchResults.data.jobs.length > 0 && (
+              <>
+                <div className="job-list">
+                  {searchResults.data.jobs.map((job) => (
+                    <JobListItem key={job.id} job={job} />
+                  ))}
+                </div>
+                <p className="muted result-count">{searchResults.data.pagination?.total || searchResults.data.jobs.length} hasil ditemukan</p>
+              </>
+            )}
+          </div>
+        </section>
+      )}
     </>
   );
 }

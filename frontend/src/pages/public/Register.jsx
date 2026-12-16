@@ -3,7 +3,6 @@ import { Link, Navigate, useLocation } from 'react-router-dom';
 import { UserPlus, Check, X, Mail, Phone, Lock, User, Building2 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth.jsx';
 import { getHomePath } from '../../utils/navigation.js';
-import { COMPANIES } from '../../utils/constants.js';
 
 const PASSWORD_RULES = [
   { label: 'Minimal 8 karakter', test: (p) => p.length >= 8 },
@@ -198,13 +197,17 @@ export default function Register() {
 
           {form.role === 'hr' && (
             <label className="field field-icon">
-              <span className="field-label">Perusahaan</span>
-              <div className="input-wrapper select-wrapper">
+              <span className="field-label">Nama Perusahaan</span>
+              <div className="input-wrapper">
                 <Building2 size={18} className="input-icon" aria-hidden="true" />
-                <select name="company_id" value={form.company_id} onChange={handleChange} required>
-                  <option value="">Pilih perusahaan...</option>
-                  {COMPANIES.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                </select>
+                <input
+                  name="company_id"
+                  value={form.company_id}
+                  onChange={handleChange}
+                  placeholder="Masukkan nama PT / perusahaan"
+                  autoComplete="organization"
+                  required
+                />
               </div>
             </label>
           )}

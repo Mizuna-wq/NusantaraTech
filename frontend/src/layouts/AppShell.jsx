@@ -28,6 +28,9 @@ export default function AppShell({ items, renderFooter, padded = false, showSite
   // Tutup drawer setiap pindah halaman
   useEffect(() => setOpen(false), [location.pathname]);
 
+  // Home route tidak perlu padding bawah (langsung ke footer)
+  const isHome = location.pathname === '/';
+
   function toggleCollapsed() {
     const next = !collapsed;
     setCollapsed(next);
@@ -73,7 +76,7 @@ export default function AppShell({ items, renderFooter, padded = false, showSite
           <Logo />
         </header>
 
-        <main className={`shell-main ${padded ? 'padded' : ''}`}>
+        <main className={`shell-main ${padded ? 'padded' : ''} ${isHome ? 'no-bottom-padding' : ''}`}>
           <Outlet />
         </main>
 

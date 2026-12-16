@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { KeyRound } from 'lucide-react';
 import { api } from '../services/api.js';
 
@@ -35,6 +35,7 @@ export default function Settings() {
   return (
     <>
       <div className="page-head"><h1>Pengaturan</h1></div>
+
       <section className="panel panel-narrow">
         <h2>Ubah password</h2>
         <form className="form" onSubmit={handleSubmit}>

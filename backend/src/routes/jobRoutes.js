@@ -46,17 +46,17 @@ router.get('/filters', getFilters);
 router.get('/admin/all', authenticate, authorize('admin'), listAllJobs);
 router.get('/hr/all', authenticate, authorize('hr'), listAllJobs);
 
-router.get('/:id', [idRule, validate], optionalAuth, getJob);
+router.get('/:id', ...validate([idRule]), optionalAuth, getJob);
 
-router.post('/', authenticate, authorize('hr', 'admin'), jobRules, createJob);
-router.put('/:id', authenticate, authorize('hr', 'admin'), [idRule, ...jobRules], updateJob);
+router.post('/', authenticate, authorize('hr', 'admin'), ...validate(jobRules), createJob);
+router.put('/:id', authenticate, authorize('hr', 'admin'), ...validate([idRule, ...jobRules]), updateJob);
 router.patch(
   '/:id/status',
   authenticate,
   authorize('hr', 'admin'),
-  [idRule, body('status').isIn(JOB_STATUSES).withMessage('Status lowongan tidak valid'), validate],
+  ...validate([idRule, body('status').isIn(JOB_STATUSES).withMessage('Status lowongan tidak valid')]),
   updateJobStatus
 );
-router.delete('/:id', authenticate, authorize('admin'), [idRule, validate], deleteJob);
+router.delete('/:id', authenticate, authorize('admin'), ...validate([idRule]), deleteJob);
 
 export default router;

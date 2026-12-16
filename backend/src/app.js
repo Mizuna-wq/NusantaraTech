@@ -15,6 +15,9 @@ const app = express();
 app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
 app.use(express.json());
 
+// Serve static uploads for social media (posts, avatars, covers)
+app.use('/uploads', express.static('uploads'));
+
 // Folder uploads sengaja TIDAK dibuka sebagai file statis.
 // CV hanya bisa diunduh lewat GET /api/cv/:id/download (butuh login dan izin).
 
